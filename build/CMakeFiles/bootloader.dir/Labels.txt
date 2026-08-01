@@ -1,0 +1,13 @@
+# Target labels
+ bootloader
+# Source files and their labels
+/Users/misikovich/Projects/advanced-motorized-fader-control-test-esp32c3/build/CMakeFiles/bootloader
+/Users/misikovich/Projects/advanced-motorized-fader-control-test-esp32c3/build/CMakeFiles/bootloader.rule
+/Users/misikovich/Projects/advanced-motorized-fader-control-test-esp32c3/build/CMakeFiles/bootloader-complete.rule
+/Users/misikovich/Projects/advanced-motorized-fader-control-test-esp32c3/build/bootloader-prefix/src/bootloader-stamp/bootloader-build.rule
+/Users/misikovich/Projects/advanced-motorized-fader-control-test-esp32c3/build/bootloader-prefix/src/bootloader-stamp/bootloader-configure.rule
+/Users/misikovich/Projects/advanced-motorized-fader-control-test-esp32c3/build/bootloader-prefix/src/bootloader-stamp/bootloader-download.rule
+/Users/misikovich/Projects/advanced-motorized-fader-control-test-esp32c3/build/bootloader-prefix/src/bootloader-stamp/bootloader-install.rule
+/Users/misikovich/Projects/advanced-motorized-fader-control-test-esp32c3/build/bootloader-prefix/src/bootloader-stamp/bootloader-mkdir.rule
+/Users/misikovich/Projects/advanced-motorized-fader-control-test-esp32c3/build/bootloader-prefix/src/bootloader-stamp/bootloader-patch.rule
+/Users/misikovich/Projects/advanced-motorized-fader-control-test-esp32c3/build/bootloader-prefix/src/bootloader-stamp/bootloader-update.rule
