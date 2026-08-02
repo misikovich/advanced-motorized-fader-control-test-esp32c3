@@ -1,7 +1,0 @@
--Wno-frame-address
--mlongcalls
--fno-builtin-memcpy
--fno-builtin-memset
--fno-builtin-bzero
-"-specs=/Users/misikovich/Projects/advanced-motorized-fader-control-test-esp32c3/build/specs/picolibc.specs"
--fno-rtti
