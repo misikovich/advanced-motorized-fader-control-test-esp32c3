@@ -45,11 +45,30 @@ void fader_actuate(Fader* f, s8 v, bool brake) {
     v = clamp(v, -FADER_DRIVE_MAX, FADER_DRIVE_MAX);
     f->drive = v;
 
-    s16 dir  = f->inverted ? -(s16)v : (s16)v;
-    u8  duty = (u8)((abs(dir) * AL_PWM_MAX) / FADER_DRIVE_MAX);
+    s16 dir = f->inverted ? -(s16)v : (s16)v;
+    if (dir == 0)
+    {
+        al_pwm_write(f->drv1_pin, 0);  // both low is coast
+        al_pwm_write(f->drv2_pin, 0);
+        return;
+    }
 
-    al_pwm_write(f->drv1_pin, dir > 0 ? duty : 0);
-    al_pwm_write(f->drv2_pin, dir < 0 ? duty : 0);
+    // slow decay: hold one input high and pwm the other inverted, so the off phase shorts
+    // the winding instead of letting it float. Far more torque per unit of duty than fast
+    // decay, which is what keeps the working duty low. Costs more ripple current, and more
+    // heating whenever the motor is loaded.
+    u8 duty = (u8)((abs(dir) * AL_PWM_MAX) / FADER_DRIVE_MAX);
+    u8 off  = AL_PWM_MAX - duty;
+
+    if (dir > 0)
+    {
+        al_pwm_write(f->drv1_pin, AL_PWM_MAX);
+        al_pwm_write(f->drv2_pin, off);
+    } else
+    {
+        al_pwm_write(f->drv2_pin, AL_PWM_MAX);
+        al_pwm_write(f->drv1_pin, off);
+    }
 }
 
 // soft start: 0 at the beginning of a move, 1 once FADER_RISE_MS has elapsed. Kept as a
@@ -78,9 +97,10 @@ bool fader_step_to(Fader* f, u16 target, float rise) {
     // would otherwise always kick the motor the positive way
     if (abs(v) < FADER_DRIVE_MIN) v = (err < 0) ? -FADER_DRIVE_MIN : FADER_DRIVE_MIN;
 
-    // the ramp raises a ceiling instead of scaling the command, so the motor still gets
-    // enough drive to break stiction all the way through the soft start
-    s32 ceiling = FADER_DRIVE_MIN + (s32)((FADER_DRIVE_MAX - FADER_DRIVE_MIN) * rise);
+    // the ramp is a ceiling on the whole command and starts at zero, so a move eases up to
+    // FADER_DRIVE_MIN instead of stepping straight onto it. That step was the start click.
+    // The motor does not move through the first part of the ramp, which is the point.
+    s32 ceiling = (s32)(FADER_DRIVE_MAX * rise);
     v = clamp(v, -ceiling, ceiling);
 
     fader_actuate(f, (s8)v, false);
@@ -137,4 +157,11 @@ void fader_calibrate(Fader* f) {
     f->head_max   = high;
     f->span       = high - low;
     f->calibrated = f->span >= FADER_CAL_MIN_SPAN;
+}
+
+// 0 is head_min, 100 is head_max, so the caller can talk in fader travel instead of raw
+// adc counts. Falls back on the full scale defaults fader_init sets when uncalibrated.
+u16 fader_from_percent(Fader* f, float p) {
+    p = clamp(p, 0.0f, 100.0f);
+    return f->head_min + (u16)(((float)f->span * p) / 100.0f + 0.5f);
 }

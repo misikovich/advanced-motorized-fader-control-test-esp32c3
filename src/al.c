@@ -72,8 +72,9 @@ void al_pwm_write(u8 pin, u8 duty) {
 // ------------------------------------------------------------------- adc
 
 static adc_oneshot_unit_handle_t adc_handle[SOC_ADC_PERIPH_NUM];
-static u8 adc_chan[AL_PIN_COUNT];  // pin -> adc channel, AL_PIN_NONE when unassigned
-static u8 adc_unit[AL_PIN_COUNT];  // pin -> adc unit
+static u8  adc_chan[AL_PIN_COUNT];  // pin -> adc channel, AL_PIN_NONE when unassigned
+static u8  adc_unit[AL_PIN_COUNT];  // pin -> adc unit
+static u16 adc_last[AL_PIN_COUNT];  // last good reading, held over a failed conversion
 
 static void al_adc_setup(void) {
     static bool ready;
@@ -116,9 +117,14 @@ void al_adc_init(u8 pin) {
 u16 al_adc_read(u8 pin) {
     if (pin >= AL_PIN_COUNT || adc_chan[pin] == AL_PIN_NONE) return 0;
 
+    // holding the last good reading matters in a position loop: reporting 0 on a failed
+    // conversion reads as "fader is at the bottom" and commands full scale drive
     int raw = 0;
-    if (adc_oneshot_read(adc_handle[adc_unit[pin]], adc_chan[pin], &raw) != ESP_OK) return 0;
-    return (u16)clamp(raw, 0, AL_ADC_MAX);
+    if (adc_oneshot_read(adc_handle[adc_unit[pin]], adc_chan[pin], &raw) != ESP_OK)
+        return adc_last[pin];
+
+    adc_last[pin] = (u16)clamp(raw, 0, AL_ADC_MAX);
+    return adc_last[pin];
 }
 
 // ------------------------------------------------------------------ clock

@@ -104,9 +104,12 @@ void app_main(void) {
            F1.inverted, F1.calibrated);
 
     forever {
-        sweep_to(F1.head_min);
-        task_hold_ms(SWEEP_PAUSE_MS);
-        sweep_to(F1.head_max);
-        task_hold_ms(SWEEP_PAUSE_MS);
+        func_hold_ms(sweep_to(F1.head_min), SWEEP_PAUSE_MS);
+        func_hold_ms(sweep_to(fader_from_percent(&F1, 20.0f)), SWEEP_PAUSE_MS);
+        func_hold_ms(sweep_to(fader_from_percent(&F1, 40.0f)), SWEEP_PAUSE_MS);
+        func_hold_ms(sweep_to(fader_from_percent(&F1, 50.0f)), SWEEP_PAUSE_MS);
+        func_hold_ms(sweep_to(fader_from_percent(&F1, 60.0f)), SWEEP_PAUSE_MS);
+        func_hold_ms(sweep_to(fader_from_percent(&F1, 80.0f)), SWEEP_PAUSE_MS);
+        func_hold_ms(sweep_to(F1.head_max), SWEEP_PAUSE_MS);
     }
 }

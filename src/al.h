@@ -19,6 +19,7 @@ typedef int64_t s64;
 
 #define forever for (;;)
 #define task_hold_ms(ms) vTaskDelay(pdMS_TO_TICKS((ms)))
+#define func_hold_ms(func, ms) do { (func); vTaskDelay(pdMS_TO_TICKS((ms))); } while (0)
 
 #define min(a, b)        ((a) < (b) ? (a) : (b))
 #define max(a, b)        ((a) > (b) ? (a) : (b))
