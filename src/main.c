@@ -31,15 +31,17 @@ static void report(u16 target) {
 // same control law as fader_moveto_target, but stepped by hand so every iteration
 // can be reported
 static void sweep_to(u16 target) {
-    u32 start = al_millis();
+    u32 start   = al_millis();
+    u32 elapsed = 0;
     u8 tick = 0;
 
-    while (!fader_step_to(&F1, target, max((al_millis() - start) / FADER_RISE_MS, 1.0f)))
+    while (!fader_step_to(&F1, target, fader_rise(elapsed)))
     {
-        if (al_millis() - start > FADER_MOVE_TIMEOUT_MS)
+        elapsed = al_millis() - start;
+        if (elapsed > FADER_MOVE_TIMEOUT_MS)
         {
             fader_actuate(&F1, 0, true);
-            printf(">stall:1\n");
+            printf(">>>>>>>>>>>>>>>>>stall:1<<<<<<<<<<<<<<<<<<\n");
             break;
         }
 

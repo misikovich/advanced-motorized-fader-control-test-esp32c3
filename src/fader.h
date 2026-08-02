@@ -4,14 +4,14 @@
 #include "al.h"
 
 // --- control loop ---------------------------------------------------------
-#define FADER_LOCK_RANGE      8    // adc counts; inside this the fader is settled
+#define FADER_LOCK_RANGE      2    // adc counts; inside this the fader is settled
 #define FADER_KP              4    // proportional gain, applied as (err * KP) / 32
 #define FADER_DRIVE_MAX       127
-#define FADER_DRIVE_MIN       45   // stiction floor; below this the motor will not move
+#define FADER_DRIVE_MIN       30   // stiction floor; below this the motor will not move
 #define FADER_TICK_MS         5    // 200 hz control loop
 #define FADER_MOVE_TIMEOUT_MS 1500
 #define FADER_OVERSAMPLE      8
-#define FADER_RISE_MS         200
+#define FADER_RISE_MS         300
 
 // --- calibration ----------------------------------------------------------
 #define FADER_CAL_DRIVE       100
@@ -41,7 +41,8 @@ u16  fader_pos_get_raw(Fader* f);
 u16  fader_pos_get_filtered(Fader* f);  // rolling filter
 void fader_calibrate(Fader* f);         // min-max calibration
 void fader_actuate(Fader* f, s8 v, bool brake);
-bool fader_step_to(Fader* f, u16 target, float mult);  // one control iteration; true once settled
+float fader_rise(u32 elapsed_ms);  // 0..1 soft start ramp over FADER_RISE_MS
+bool fader_step_to(Fader* f, u16 target, float rise);  // one control iteration; true once settled
 void fader_moveto_target(Fader* f, u16 target);
 
 #endif

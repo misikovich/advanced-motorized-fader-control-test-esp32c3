@@ -52,7 +52,15 @@ void fader_actuate(Fader* f, s8 v, bool brake) {
     al_pwm_write(f->drv2_pin, dir < 0 ? duty : 0);
 }
 
-bool fader_step_to(Fader* f, u16 target, float mult) {
+// soft start: 0 at the beginning of a move, 1 once FADER_RISE_MS has elapsed. Kept as a
+// function so the ramp cannot be written backwards, or lost to integer division, at each
+// call site
+float fader_rise(u32 elapsed_ms) {
+    if (elapsed_ms >= FADER_RISE_MS) return 1.0f;
+    return (float)elapsed_ms / (float)FADER_RISE_MS;
+}
+
+bool fader_step_to(Fader* f, u16 target, float rise) {
     s32 err = (s32)target - (s32)fader_pos_get_filtered(f);
 
     if (abs(err) <= FADER_LOCK_RANGE)
@@ -64,9 +72,16 @@ bool fader_step_to(Fader* f, u16 target, float mult) {
 
     // /32 maps a full scale error onto full drive at KP 8, so KP reads as a plain multiplier
     s32 v = (err * FADER_KP) / 32;
-    v = (s32)v * mult; 
     v = clamp(v, -FADER_DRIVE_MAX, FADER_DRIVE_MAX);
-    if (abs(v) < FADER_DRIVE_MIN) v = (v < 0) ? -FADER_DRIVE_MIN : FADER_DRIVE_MIN;
+
+    // direction comes from err, not v: v rounds to zero on small errors, and a zero v
+    // would otherwise always kick the motor the positive way
+    if (abs(v) < FADER_DRIVE_MIN) v = (err < 0) ? -FADER_DRIVE_MIN : FADER_DRIVE_MIN;
+
+    // the ramp raises a ceiling instead of scaling the command, so the motor still gets
+    // enough drive to break stiction all the way through the soft start
+    s32 ceiling = FADER_DRIVE_MIN + (s32)((FADER_DRIVE_MAX - FADER_DRIVE_MIN) * rise);
+    v = clamp(v, -ceiling, ceiling);
 
     fader_actuate(f, (s8)v, false);
     return false;
@@ -75,11 +90,13 @@ bool fader_step_to(Fader* f, u16 target, float mult) {
 void fader_moveto_target(Fader* f, u16 target) {
     if (f->calibrated) target = clamp(target, f->head_min, f->head_max);
 
-    u32 start = al_millis();
-    while (!fader_step_to(f, target, max((al_millis() - start) / FADER_RISE_MS, 1.0f)))
+    u32 start   = al_millis();
+    u32 elapsed = 0;
+    while (!fader_step_to(f, target, fader_rise(elapsed)))
     {
         // unsigned subtraction, so this still holds across the 49 day millis rollover
-        if (al_millis() - start > FADER_MOVE_TIMEOUT_MS)
+        elapsed = al_millis() - start;
+        if (elapsed > FADER_MOVE_TIMEOUT_MS)
         {
             // jammed, or a hand is holding the knob: stop rather than cook the motor
             fader_actuate(f, 0, true);
